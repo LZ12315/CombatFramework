@@ -9,7 +9,7 @@
 | 模块 | 职责 |
 |---|---|
 | `Action` | 数据驱动动作资产（`ActionAsset` / `ActionSequence`）、取消窗口、条件系统、自定义时间轴与片段编辑器 |
-| `Actor` | `Actor` 核心协调器、`ActorMotor`（自研运动学胶囊体求解器）、`ActorLocomotion`、`ActorAnimation`、`CombatSimulationDriver` |
+| `Actor` | `Actor` 核心协调器、`ActorMotor`（运动学胶囊体求解器）、`ActorLocomotion`、`ActorAnimation`、`CombatSimulationDriver` |
 | `Animation` | `AnimationAsset`、Root Motion 烘焙与轨迹采样 |
 | `Camera` | 基于 Cinemachine 的第三人称与软锁定镜头协调 |
 | `Combat` | `ActorCombater`、攻击/受击/弹反规则、骨骼/空间 HitBox 运行时 |
