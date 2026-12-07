@@ -63,7 +63,7 @@ public class ActorCameraControl : MonoBehaviour
     private HardLockCameraRig _hardRig;
     private CameraDiagnostics _diagnostics;
 
-    // Presentation is read-only. Request lock changes through ActorCombater.
+    // Presentation is read-only. Request lock changes through ActorVitals.
     public Enums.PlayerCameraState CinemachineState => currentState;
     public CinemachineTargetGroup TargetGroup => currentState switch
     {
@@ -113,7 +113,7 @@ public class ActorCameraControl : MonoBehaviour
     private void RefreshCameraRuntime()
     {
         var presentationState = ResolvePresentationState();
-        Transform enemyTarget = GetCombatTarget();
+        Transform enemyTarget = GetCurrentTarget();
         if (currentState != presentationState)
             ApplyPresentationState(presentationState);
 
@@ -140,10 +140,10 @@ public class ActorCameraControl : MonoBehaviour
 
     private Enums.PlayerCameraState ResolvePresentationState()
     {
-        if (GetCombatTarget() == null)
+        if (GetCurrentTarget() == null)
             return Enums.PlayerCameraState.Free;
 
-        return actor.combater.LockMode switch
+        return actor.playerController.LockMode switch
         {
             Enums.LockMode.SoftLock => Enums.PlayerCameraState.SoftLock,
             Enums.LockMode.HardLock => Enums.PlayerCameraState.HardLock,
@@ -153,7 +153,7 @@ public class ActorCameraControl : MonoBehaviour
 
     private void ApplyPresentationState(Enums.PlayerCameraState newState, bool forceUpdate = false)
     {
-        Transform enemyTarget = GetCombatTarget();
+        Transform enemyTarget = GetCurrentTarget();
         if (newState != Enums.PlayerCameraState.Free && enemyTarget == null)
             newState = Enums.PlayerCameraState.Free;
         if (currentState == newState && !forceUpdate) return;
@@ -256,8 +256,8 @@ public class ActorCameraControl : MonoBehaviour
         }, instant);
     }
 
-    private Transform GetCombatTarget() => actor != null && actor.combater != null
-        ? actor.combater.CombatTarget?.transform : null;
+    private Transform GetCurrentTarget() => actor != null && actor.playerController != null
+        ? actor.playerController.CurrentTarget?.transform : null;
 
     private void ConfigureDiagnostics() => _diagnostics.Configure(
         debugCameraTransitions, debugFramesAfterTransition, debugCameraEveryLateUpdate);

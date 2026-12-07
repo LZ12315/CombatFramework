@@ -10,8 +10,8 @@ public enum ImpulseDirectionMode
     /// <summary>Use an actor-local horizontal vector. X = right, Z = forward.</summary>
     LocalHorizontal = 4,
 
-    /// <summary>Use the 3D direction from this actor to its current CombatTarget.</summary>
-    ToCombatTarget3D = 5,
+    /// <summary>Use the 3D direction from this actor to the Action context target.</summary>
+    ToContextTarget3D = 5,
 }
 
 /// <summary>

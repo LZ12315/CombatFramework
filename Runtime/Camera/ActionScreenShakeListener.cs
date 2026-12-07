@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Dedicated native receiver for Action intervals. Installed only on the character camera's owned rigs.
-/// Hit/parry listeners keep their existing channels, direction interpretation and reaction settings.
+/// Hit listeners keep their existing channels, direction interpretation and reaction settings.
 /// FreeLook is received once after its internal orbit blend, not once per child orbit.
 /// </summary>
 [AddComponentMenu("")]

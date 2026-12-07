@@ -210,8 +210,6 @@ internal sealed class ActionMoveToTargetItemRuntime : IActionRangeRuntime
             throw new InvalidOperationException("MoveToTargetItem requires config.");
         _target = _config.targetSource switch
         {
-            ActionMoveToTargetSource.CombatTarget => context.Actor != null && context.Actor.combater != null
-                ? context.Actor.combater.CombatTarget : null,
             ActionMoveToTargetSource.ContextInstigator => context.ActionContext.Instigator,
             ActionMoveToTargetSource.ContextTarget => context.ActionContext.Target,
             _ => null,
@@ -421,7 +419,6 @@ internal sealed class ActionSelfRotationItemRuntime : IActionRangeRuntime
 
         GameObject target = _config.targetSource switch
         {
-            ActionSelfRotationTargetSource.CombatTarget => _actor != null && _actor.combater != null ? _actor.combater.CombatTarget : null,
             ActionSelfRotationTargetSource.ContextInstigator => context.Instigator,
             ActionSelfRotationTargetSource.ContextTarget => context.Target,
             _ => null,
@@ -475,11 +472,11 @@ internal sealed class ActionImpulseItemRuntime : IActionPointRuntime
         Vector3 horizontal = Vector3.zero;
         float vertical = impulse.verticalForce;
         bool hasHorizontal = false;
-        if (impulse.directionMode == ImpulseDirectionMode.ToCombatTarget3D)
+        if (impulse.directionMode == ImpulseDirectionMode.ToContextTarget3D)
         {
-            if (!TryBuildCombatTargetVelocity(context.Actor, motor, impulse, out horizontal, out vertical))
+            if (!TryBuildContextTargetVelocity(context.Actor, context.ActionContext.Target, motor, impulse, out horizontal, out vertical))
             {
-                Debug.LogWarning("[Action Impulse] Combat target is missing; impulse is skipped.", context.Actor);
+                Debug.LogWarning("[Action Impulse] Context target is missing; impulse is skipped.", context.Actor);
                 return;
             }
             hasHorizontal = horizontal.sqrMagnitude > DirectionEpsilonSqr;
@@ -505,12 +502,11 @@ internal sealed class ActionImpulseItemRuntime : IActionPointRuntime
         }
     }
 
-    private static bool TryBuildCombatTargetVelocity(Actor actor, ActorMotor motor, ImpulseConfig config, out Vector3 horizontal, out float vertical)
+    private static bool TryBuildContextTargetVelocity(Actor actor, GameObject target, ActorMotor motor, ImpulseConfig config, out Vector3 horizontal, out float vertical)
     {
         horizontal = Vector3.zero;
         vertical = 0f;
-        GameObject target = actor != null && actor.combater != null ? actor.combater.CombatTarget : null;
-        if (target == null)
+        if (actor == null || target == null)
             return false;
 
         Vector3 direction = ActionItemRuntimeUtility.GetSimulationPosition(target) - ActionItemRuntimeUtility.GetSimulationPosition(actor.gameObject);

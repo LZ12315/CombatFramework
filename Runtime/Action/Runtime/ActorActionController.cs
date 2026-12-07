@@ -8,12 +8,8 @@ public enum ActionEndReason { Completed, Replaced, Stopped, Disabled, Failed }
 [DisallowMultipleComponent, RequireComponent(typeof(Actor))]
 public sealed partial class ActorActionController : MonoBehaviour
 {
-    private const string LandedEventTagName = "Event.Motion.Landed";
-
     [SerializeField] private Actor _actor;
-    [SerializeField] private ActionTriggerSet _triggers;
-    private ActorMotor _motor;
-    private PlayerActionController _player;
+    private PlayerActorController _player;
     private List<Candidate> _pending = new();
     private List<Candidate> _deciding = new();
     private readonly List<Candidate> _eligible = new();
@@ -22,7 +18,6 @@ public sealed partial class ActorActionController : MonoBehaviour
     private ActionInstance _completedSource;
 
     public ActionAsset CurrentActionAsset => CurrentAction?.Config;
-    public ActionTriggerSet TriggerSet => _triggers;
 
     public sealed class ActionRequest
     {
@@ -70,14 +65,11 @@ public sealed partial class ActorActionController : MonoBehaviour
     private void OnEnable()
     {
         _actor = _actor != null ? _actor : GetComponent<Actor>();
-        _player = _player != null ? _player : GetComponent<PlayerActionController>();
-        _motor = _actor != null && _actor.actorMotor != null ? _actor.actorMotor : GetComponent<ActorMotor>();
-        if (_motor != null) _motor.OnLanded += OnLanded;
+        _player = _player != null ? _player : GetComponent<PlayerActorController>();
     }
 
     private void OnDisable()
     {
-        if (_motor != null) _motor.OnLanded -= OnLanded;
         DisableActor();
     }
 
@@ -106,32 +98,13 @@ public sealed partial class ActorActionController : MonoBehaviour
         return request;
     }
 
-    private void OnLanded() => SendEvent(Tag.GetTagFromFullName(LandedEventTagName), ActionContext.ForSelf(_actor));
-
-    public void SendEvent(Tag tag, ActionContext context)
+    /// <summary>Queue a forced candidate for the next decision, bypassing CancelRules.</summary>
+    public bool InterruptAction(ActionAsset target, ActionContext context)
     {
-        if (tag != null && isActiveAndEnabled && _actor != null && _actor.isActiveAndEnabled)
-            QueueEventRules(CurrentAction, tag, context);
-    }
-
-    private void QueueEventRules(ActionInstance source, Tag tag, ActionContext context)
-    {
-        if (_triggers == null) return;
-        foreach (var rule in _triggers.Rules)
-        {
-            if (rule.targetAction == null || rule.eventTag?.GetTag()?.Id != tag.Id) continue;
-            switch (rule.sourceKind)
-            {
-                case ActionSourceKind.Neutral when source == null:
-                case ActionSourceKind.Action when source != null && source.Config == rule.sourceAction:
-                case ActionSourceKind.Any:
-                    _pending.Add(new Candidate {
-                        Target = rule.targetAction, Context = context, Automatic = true, Source = source,
-                        Revision = rule.sourceKind == ActionSourceKind.Any ? (ulong?)null : _revision
-                    });
-                    break;
-            }
-        }
+        _actor = _actor != null ? _actor : GetComponent<Actor>();
+        if (!isActiveAndEnabled || _actor == null || !_actor.isActiveAndEnabled || target == null) return false;
+        _pending.Add(new Candidate { Target = target, Context = context, Automatic = true, Revision = null });
+        return true;
     }
 
     // Only the fixed decision produces player candidates. Lifecycle callbacks enqueue into _pending.
@@ -163,7 +136,7 @@ public sealed partial class ActorActionController : MonoBehaviour
             var source = CurrentAction;
             if (_actor.HasPlayerControl)
             {
-                if (_player == null) _player = GetComponent<PlayerActionController>();
+                if (_player == null) _player = GetComponent<PlayerActorController>();
                 if (_player != null && _player.isActiveAndEnabled) _player.Collect(_actor, this);
             }
             bool canReturn = HasLocomotionPermission(source);

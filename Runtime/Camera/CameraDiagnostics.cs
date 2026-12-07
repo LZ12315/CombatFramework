@@ -37,8 +37,8 @@ internal sealed class CameraDiagnostics
 
         Camera main = Camera.main;
         var brain = main != null ? main.GetComponent<CinemachineBrain>() : null;
-        var combat = actor != null ? actor.combater : null;
-        var enemy = combat != null ? combat.CombatTarget : null;
+        var playerController = actor != null ? actor.playerController : null;
+        var enemy = playerController != null ? playerController.CurrentTarget : null;
         string mainInfo = main != null
             ? $"pos={Vector(main.transform.position)} euler={Vector(main.transform.eulerAngles)} fov={main.fieldOfView:F2}"
             : "null";
@@ -48,7 +48,7 @@ internal sealed class CameraDiagnostics
 
         Debug.Log(
             $"[CameraDebug #{_transitionId} f={Time.frameCount}] {phase}\n" +
-            $"  state={state} lock={(combat != null ? combat.LockMode.ToString() : "null")} target={Name(enemy)}\n" +
+            $"  state={state} lock={(playerController != null ? playerController.LockMode.ToString() : "null")} target={Name(enemy)}\n" +
             $"  main={mainInfo} brain={brainInfo}\n" +
             $"  free={FormatCamera(freeLook, brain)}\n" +
             $"  soft={FormatCamera(softRig?.Camera, brain)} group={FormatGroup(softRig?.TargetGroup)}\n" +

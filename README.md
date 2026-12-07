@@ -12,7 +12,7 @@
 | `Actor` | `Actor` 核心协调器、`ActorMotor`（运动学胶囊体求解器）、`ActorLocomotion`、`ActorAnimation`、`CombatSimulationDriver` |
 | `Animation` | `AnimationAsset`、Root Motion 烘焙与轨迹采样 |
 | `Camera` | 基于 Cinemachine 的第三人称与软锁定镜头协调 |
-| `Combat` | `ActorCombater`、攻击/受击/弹反规则、骨骼/空间 HitBox 运行时 |
+| `Combat` | `ActorVitals`、`CombatReactionSet`（数据驱动受击/弹反反应规则表）、骨骼/空间 HitBox 运行时 |
 | `Impact` | 打击反馈路由（音效、特效、震屏、顿帧/变速） |
 | `Input` | 基于 Unity Input System 的输入缓冲与玩家控制权管理（附默认 `PlayerInputControl.inputactions`） |
 | `Tags` | 层级 Gameplay Tag 目录、容器、查询与管理窗口（运行时读取工程 `Assets/Resources/Tags/`） |
@@ -34,7 +34,7 @@
 2. 打开 `Window > Package Manager`，点击左上角 `+` → `Add package from git URL...`，输入仓库地址（推荐锁定版本标签）：
 
 ```text
-https://github.com/LZ12315/CombatFramework.git#v0.1.0
+https://github.com/LZ12315/CombatFramework.git#v0.2.0
 ```
 
 或直接在工程的 `Packages/manifest.json` 中添加：
@@ -42,7 +42,7 @@ https://github.com/LZ12315/CombatFramework.git#v0.1.0
 ```json
 {
   "dependencies": {
-    "com.lz12315.combat-framework": "https://github.com/LZ12315/CombatFramework.git#v0.1.0"
+    "com.lz12315.combat-framework": "https://github.com/LZ12315/CombatFramework.git#v0.2.0"
   }
 }
 ```

@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// 打击感系统管理器 - 场景单例。
-/// Attack 与 <see cref="HitFeedbackProfile"/> 提供命中反馈。Action 区间震屏独立拥有贡献，不在这里重复发送 Impulse。
+/// Attack 提供命中反馈。Action 区间震屏独立拥有贡献，不在这里重复发送 Impulse。
 /// </summary>
 public class ImpactSystem : MonoBehaviour
 {
@@ -53,12 +53,6 @@ public class ImpactSystem : MonoBehaviour
     }
     #endregion
 
-    enum ImpactEffectSource
-    {
-        Clip,
-        TargetProfile,
-    }
-
     struct GatheredAttackerEffects
     {
         public SpeedEffectConfig SpeedEffect;
@@ -69,30 +63,27 @@ public class ImpactSystem : MonoBehaviour
     private readonly List<ActionSpeedEffect> activeSpeedEffects = new List<ActionSpeedEffect>();
 
     /// <summary>
-    /// Routes feedback after combat resolution. Parries use only the defender's parry Profile;
-    /// ordinary accepted hits retain attack effects plus the ordinary target Profile.
-    /// Receiver lookup and spatial preparation belong here, not in the hit buffer.
+    /// Routes accepted hit feedback using configured attack effects.
+    /// Spatial preparation belongs here, not in the hit buffer.
     /// </summary>
     internal static void HandleResolvedHit(
         in AttackHitData hit,
         in HitResolveResult result,
         IReadOnlyList<ImpactEffectConfig> attackEffects)
     {
-        if (!result.ImpactAllowed && result.Outcome != HitResolveOutcome.Parried)
+        if (!result.ImpactAllowed)
             return;
 
-        ImpactData impactData = ImpactData.FromAttackHit(hit, result.Outcome);
-        if (!HasConfiguredImpactFeedback(impactData, attackEffects))
+        if (!HasConfiguredImpactFeedback(attackEffects))
             return;
 
         EnsureExists();
         if (Instance == null)
             return;
 
+        ImpactData impactData = ImpactData.FromAttackHit(hit, result.Outcome);
         impactData.VfxSpawnPoint = hit.HitPoint;
-        impactData.FacingReferenceWorldPosition = HitVfxFacingUtility.ResolveFacingWorldPosition(
-            impactData.TargetReceiver != null ? impactData.TargetReceiver.HitFacingTargetOverride : null,
-            hit.Attacker);
+        impactData.FacingReferenceWorldPosition = HitVfxFacingUtility.ResolveFacingWorldPosition(null, hit.Attacker);
 
         Vector3 attackerReference = HitVfxAnchorUtility.GetDefaultAttackerRayOrigin(hit.Attacker);
         impactData.PopulateDirectionalReferences(attackerReference);
@@ -100,19 +91,13 @@ public class ImpactSystem : MonoBehaviour
         Instance.ApplyImpact(impactData, attackEffects);
     }
 
-    internal static bool HasConfiguredImpactFeedback(
-        ImpactData impactData,
-        IReadOnlyList<ImpactEffectConfig> attackEffects)
+    internal static bool HasConfiguredImpactFeedback(IReadOnlyList<ImpactEffectConfig> attackEffects)
     {
-        if (impactData == null || impactData.Outcome != HitResolveOutcome.Parried)
-        {
-            for (int i = 0; attackEffects != null && i < attackEffects.Count; i++)
-                if (attackEffects[i] != null && attackEffects[i].enabled)
-                    return true;
-        }
+        for (int i = 0; attackEffects != null && i < attackEffects.Count; i++)
+            if (attackEffects[i] != null && attackEffects[i].enabled)
+                return true;
 
-        return impactData?.TargetProfile != null
-               && impactData.TargetProfile.HasConfiguredImpactEffects();
+        return false;
     }
 
     public void ApplyImpact(ImpactData impactData, IReadOnlyList<ImpactEffectConfig> clipEffects)
@@ -121,21 +106,10 @@ public class ImpactSystem : MonoBehaviour
 
         var gathered = new GatheredAttackerEffects();
 
-        if (impactData.Outcome != HitResolveOutcome.Parried && clipEffects != null)
+        if (clipEffects != null)
         {
             foreach (var effect in clipEffects)
-                HandleEffect(impactData, effect, ImpactEffectSource.Clip, ref gathered);
-        }
-
-        var receiver = impactData.TargetReceiver;
-        if (receiver == null && impactData.TargetObject != null)
-            receiver = impactData.TargetObject.GetComponentInParent<HitFeedbackReceiver>();
-
-        var profile = impactData.TargetProfile ?? receiver?.GetProfile(impactData.Outcome);
-        if (receiver != null && profile != null && profile.HasConfiguredImpactEffects())
-        {
-            foreach (var effect in profile.effects)
-                HandleEffect(impactData, effect, ImpactEffectSource.TargetProfile, ref gathered);
+                HandleEffect(impactData, effect, ref gathered);
         }
 
         if (gathered.SpeedEffect != null)
@@ -193,7 +167,6 @@ public class ImpactSystem : MonoBehaviour
     void HandleEffect(
         ImpactData impactData,
         ImpactEffectConfig effect,
-        ImpactEffectSource source,
         ref GatheredAttackerEffects gathered)
     {
         if (effect == null || !effect.enabled) return;
@@ -216,29 +189,21 @@ public class ImpactSystem : MonoBehaviour
                     Debug.LogWarning("Duplicate ScreenShakeEffectConfig found. Only the first one will be used.", this);
                 break;
             case HitSoundEffectConfig sound:
-                PlayHitSound(impactData, sound, source);
+                PlayHitSound(impactData, sound);
                 break;
         }
     }
 
-    static void PlayHitSound(ImpactData impactData, HitSoundEffectConfig config, ImpactEffectSource source)
+    static void PlayHitSound(ImpactData impactData, HitSoundEffectConfig config)
     {
         if (config == null || config.clips == null || config.clips.Length == 0) return;
 
         var clip = config.clips[Random.Range(0, config.clips.Length)];
         if (clip == null) return;
 
-        AudioSource src = null;
-        if (source == ImpactEffectSource.TargetProfile)
-        {
-            var receiver = impactData.TargetReceiver
-                           ?? impactData.TargetObject?.GetComponentInParent<HitFeedbackReceiver>();
-            src = receiver?.FeedbackAudioSource;
-        }
-
-        if (src == null && impactData.Attacker != null)
-            src = GetOrAddWorldAudioSource(impactData.Attacker.gameObject);
-
+        AudioSource src = impactData.Attacker != null
+            ? GetOrAddWorldAudioSource(impactData.Attacker.gameObject)
+            : null;
         if (src == null) return;
 
         src.pitch = 1f + Random.Range(-config.pitchVariation, config.pitchVariation);
@@ -293,10 +258,6 @@ public class ImpactSystem : MonoBehaviour
     Vector3 ResolveAnchorPosition(ImpactData impactData, VfxAnchorMode anchorMode)
     {
         var sourceHit = impactData.SourceHit;
-        // Parry sparks use the original world-space hit point, even if this Profile is shared
-        // with ordinary feedback configured to use a collider-center anchor.
-        if (impactData.Outcome == HitResolveOutcome.Parried)
-            return sourceHit.HitPoint;
 
         return anchorMode switch
         {

@@ -7,13 +7,13 @@ using UnityEngine;
 [Serializable]
 public class AttackHandler : MonoBehaviour
 {
-    public ActorCombater combating;
+    public ActorVitals combating;
     public AttackDataConfig config;
 
     private List<Collider> attackedObjects = new List<Collider>();
     private readonly HashSet<Collider> attemptedObjects = new HashSet<Collider>();
 
-    public void Init(ActorCombater combating, AttackDataConfig config)
+    public void Init(ActorVitals combating, AttackDataConfig config)
     {
         this.combating = combating;
         this.config = config;
@@ -40,18 +40,16 @@ public class AttackHandler : MonoBehaviour
                     target: other.gameObject,
                     targetCollider: other,
                     hitPoint: other.ClosestPoint(gameObject.transform.position),
-                    hitEventTag: ResolveHitEventTag(),
-                    canBeParried: config.canBeParried
+                    hitEventTag: ResolveHitEventTag()
                 );
 
                 HitResolveResult hitResult = damageable.TakeDamage(hitData);
-                // A parried contact must not hit again when the weapon swings back after the window closes.
                 // Preserve the legacy invincibility retry behavior; Action HitBoxes already consume every attempt.
-                if (hitResult.ImpactAllowed || hitResult.Outcome == HitResolveOutcome.Parried)
+                if (hitResult.ImpactAllowed)
                     attemptedObjects.Add(other);
 
                 // Legacy Trigger hits have no clip-effect list, but use the same result routing
-                // for defender ordinary/parry Profiles as Action HitBoxes.
+                // for defender Profiles as Action HitBoxes.
                 ImpactSystem.HandleResolvedHit(hitData, hitResult, null);
 
                 if (hitResult.ImpactAllowed)
@@ -79,8 +77,7 @@ public class AttackHandler : MonoBehaviour
                     target: other.gameObject,
                     targetCollider: other,
                     hitPoint: other.ClosestPoint(gameObject.transform.position),
-                    hitEventTag: ResolveHitEventTag(),
-                    canBeParried: config.canBeParried
+                    hitEventTag: ResolveHitEventTag()
                 );
 
                 InvokeHitOverEvent(hitData);

@@ -13,7 +13,9 @@ public class Actor : MonoBehaviour
     public ActorActionController actionController;
     public ActorAnimation actorAnimation;
     public ActorLocomotion actorLocomotion;
-    public ActorCombater combater;
+    [UnityEngine.Serialization.FormerlySerializedAs("combater")]
+    public ActorVitals vitals;
+    public PlayerActorController playerController;
 
     internal ActorHitBoxRuntime HitBoxes => _simulationRuntime?.HitBoxes;
     internal ActionEffectBuffer ActionEffects => _simulationRuntime?.ActionEffects;
@@ -46,7 +48,8 @@ public class Actor : MonoBehaviour
         actionController = actionController != null ? actionController : GetComponent<ActorActionController>();
         actorAnimation = actorAnimation != null ? actorAnimation : GetComponent<ActorAnimation>();
         actorLocomotion = actorLocomotion != null ? actorLocomotion : GetComponent<ActorLocomotion>();
-        combater = combater != null ? combater : GetComponent<ActorCombater>();
+        vitals = vitals != null ? vitals : GetComponent<ActorVitals>();
+        playerController = playerController != null ? playerController : GetComponent<PlayerActorController>();
         if (actorAnimation == null && GetComponentInChildren<Animator>() != null)
             actorAnimation = gameObject.AddComponent<ActorAnimation>();
         actorAnimation?.Bind(this);

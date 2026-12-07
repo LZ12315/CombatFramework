@@ -140,7 +140,7 @@ internal sealed class ActorHitBoxRuntime
 
     public void DetectHits(CombatHitBuffer buffer)
     {
-        if (buffer == null || _actor == null || _actor.combater == null)
+        if (buffer == null || _actor == null || _actor.vitals == null)
             return;
 
         for (int i = 0; i < _active.Count; i++)
@@ -212,12 +212,11 @@ internal sealed class ActorHitBoxRuntime
             HitCandidate candidate = _orderedCandidates[i];
             AttackHitData hitData = new AttackHitData(
                 hitBox.AttackConfig._baseDamage,
-                _actor.combater,
+                _actor.vitals,
                 candidate.Target,
                 candidate.Collider,
                 candidate.HitPoint,
-                ResolveHitEventTag(hitBox.AttackConfig),
-                hitBox.AttackConfig.canBeParried);
+                ResolveHitEventTag(hitBox.AttackConfig));
 
             var pendingHit = new PendingHit(
                 _actor.GetInstanceID(),

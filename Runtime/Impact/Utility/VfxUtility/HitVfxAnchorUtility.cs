@@ -14,7 +14,7 @@ public static class HitVfxAnchorUtility
     /// 默认射线起点：CharacterController 或 CapsuleCollider 的 world bounds 竖直方向约 3/4 高处
     /// （水平用 bounds 中心）。无碰撞体则根节点上移约 1.5m。
     /// </summary>
-    public static Vector3 GetDefaultAttackerRayOrigin(ActorCombater attacker)
+    public static Vector3 GetDefaultAttackerRayOrigin(ActorVitals attacker)
     {
         if (attacker == null) return Vector3.zero;
 

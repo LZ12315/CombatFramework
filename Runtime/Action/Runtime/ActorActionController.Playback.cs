@@ -57,7 +57,7 @@ public sealed partial class ActorActionController
 
     /// <summary>
     /// 立即同步停止当前动作（不等待下一次固定步长仲裁）。
-    /// 若希望参与正常优先级与取消窗口仲裁，请改用 <see cref="RequestAction"/> 或 <see cref="SendEvent"/>。
+    /// 若希望参与正常优先级与取消窗口仲裁，请改用 <see cref="RequestAction"/>。
     /// </summary>
     public void StopAction()
     {

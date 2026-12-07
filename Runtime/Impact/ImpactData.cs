@@ -11,7 +11,7 @@ public class ImpactData
     /// <summary>Resolved contact outcome. Original attacker/target roles are retained, including on parries.</summary>
     public HitResolveOutcome Outcome = HitResolveOutcome.Normal;
 
-    public ActorCombater Attacker;
+    public ActorVitals Attacker;
     public GameObject TargetObject;
     public Vector3 HitPoint;
     public float Damage;
@@ -35,14 +35,8 @@ public class ImpactData
     /// <summary>攻击者→目标 的单位方向；由参考点推导，供火花等使用。</summary>
     public Vector3 ImpactDirectionWorld;
 
-    /// <summary>缓存的目标受击组件，避免重复 GetComponent。</summary>
-    public HitFeedbackReceiver TargetReceiver;
-
-    /// <summary>Selected feedback Profile for this outcome. A parry never falls back to the ordinary hit Profile.</summary>
-    public HitFeedbackProfile TargetProfile;
-
     public ImpactData(
-        ActorCombater attacker,
+        ActorVitals attacker,
         GameObject targetObject,
         Vector3 hitPoint,
         float damage)
@@ -58,19 +52,11 @@ public class ImpactData
 
     public static ImpactData FromAttackHit(in AttackHitData hit, HitResolveOutcome outcome)
     {
-        var d = new ImpactData(hit.Attacker, hit.Target, hit.HitPoint, hit.Damage)
+        return new ImpactData(hit.Attacker, hit.Target, hit.HitPoint, hit.Damage)
         {
             SourceHit = hit,
             Outcome = outcome,
         };
-
-        if (hit.Target != null)
-        {
-            d.TargetReceiver = hit.Target.GetComponentInParent<HitFeedbackReceiver>();
-            d.TargetProfile = d.TargetReceiver != null ? d.TargetReceiver.GetProfile(outcome) : null;
-        }
-
-        return d;
     }
 
     /// <summary>写入攻击者/目标参考点与 <see cref="ImpactDirectionWorld"/>。</summary>

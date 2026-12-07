@@ -213,7 +213,7 @@ public class PlayerInputController : MonoBehaviour, PlayerInputControl.IPlayerAc
         _buffer.BeginFixedTick(now, _bufferValidTime);
         controlledActor.PlayerInput = _buffer;
         while (_buffer.TryConsumePress(Enums.InputButton.Lock))
-            controlledActor.combater?.ToggleSoftLock();
+            controlledActor.playerController?.ToggleSoftLock();
         ActorCameraControl cameraControl = ResolveCameraControl();
         // One coordinate sample for this publication, after Lock has been applied.
         // This is a fixed-boundary approximation, not historical camera/target replay.
@@ -358,10 +358,10 @@ internal sealed class PlayerLocomotionIntentResolver
 
     internal static InputDirectionFrame CaptureDirectionFrame(Actor actor, ActorCameraControl cameraControl)
     {
-        if (actor == null || actor.combater == null || !actor.combater.isActiveAndEnabled || !actor.combater.IsLocked) return default;
-        GameObject target = actor.combater.CombatTarget;
+        if (actor == null || actor.playerController == null || !actor.playerController.isActiveAndEnabled || !actor.playerController.IsLocked) return default;
+        GameObject target = actor.playerController.CurrentTarget;
         if (target == null || !target.activeInHierarchy) return default;
-        ActorCombater targetCombat = target.GetComponent<ActorCombater>();
+        ActorVitals targetCombat = target.GetComponent<ActorVitals>();
         if (targetCombat == null || !targetCombat.isActiveAndEnabled || targetCombat.IsDead) return default;
         Vector3 facing = target.transform.position - actor.transform.position;
         facing.y = 0f;
@@ -370,9 +370,9 @@ internal sealed class PlayerLocomotionIntentResolver
         bool hard = TryResolveHardLockFacing(actor, out Vector3 hardFacing);
         Camera camera = !hard && cameraControl != null ? Camera.main : null;
         return new InputDirectionFrame(target.GetInstanceID(), camera != null ? camera.GetInstanceID() : 0,
-            (int)actor.combater.LockMode,
+            (int)actor.playerController.LockMode,
             ResolveWorldMoveDirection(cameraControl, Vector2.up, hard ? hardFacing : Vector3.zero),
-            ResolveWorldMoveDirection(cameraControl, Vector2.right, hard ? hardFacing : Vector3.zero), facing, actor.combater.LockRevision);
+            ResolveWorldMoveDirection(cameraControl, Vector2.right, hard ? hardFacing : Vector3.zero), facing, actor.playerController.LockRevision);
     }
 
     private static Vector3 ResolveWorldMoveDirection(ActorCameraControl cameraControl, Vector2 move, Vector3 hardLockFacing)
@@ -387,8 +387,8 @@ internal sealed class PlayerLocomotionIntentResolver
     private static bool TryResolveHardLockFacing(Actor actor, out Vector3 facing)
     {
         facing = Vector3.zero;
-        if (actor?.combater == null || actor.combater.LockMode != Enums.LockMode.HardLock) return false;
-        Transform target = actor.combater.CombatTarget != null ? actor.combater.CombatTarget.transform : null;
+        if (actor?.playerController == null || actor.playerController.LockMode != Enums.LockMode.HardLock) return false;
+        Transform target = actor.playerController.CurrentTarget != null ? actor.playerController.CurrentTarget.transform : null;
         if (target == null) return false;
         Vector3 toTarget = target.position - actor.transform.position;
         toTarget.y = 0f;

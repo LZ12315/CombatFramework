@@ -585,7 +585,6 @@ public enum ActionSelfRotationMode
 
 public enum ActionSelfRotationTargetSource
 {
-    CombatTarget = 0,
     ContextInstigator = 1,
     ContextTarget = 2,
 }
@@ -601,7 +600,7 @@ public sealed class SelfRotationItemConfig
 {
     public ActionSelfRotationSource source = ActionSelfRotationSource.RootMotion;
     public ActionSelfRotationMode mode = ActionSelfRotationMode.Snap;
-    public ActionSelfRotationTargetSource targetSource = ActionSelfRotationTargetSource.CombatTarget;
+    public ActionSelfRotationTargetSource targetSource = ActionSelfRotationTargetSource.ContextTarget;
     public ActionSelfRotationDirectionSource directionSource = ActionSelfRotationDirectionSource.PresetLocal;
     public Vector3 presetLocalDirection = Vector3.forward;
     public float angularSpeedDegrees = 720f;
@@ -618,7 +617,6 @@ public sealed class VelocityOverrideItemConfig
 
 public enum ActionMoveToTargetSource
 {
-    CombatTarget = 0,
     ContextInstigator = 1,
     ContextTarget = 2,
 }
@@ -626,7 +624,7 @@ public enum ActionMoveToTargetSource
 [Serializable]
 public sealed class MoveToTargetItemConfig
 {
-    public ActionMoveToTargetSource targetSource = ActionMoveToTargetSource.CombatTarget;
+    public ActionMoveToTargetSource targetSource = ActionMoveToTargetSource.ContextTarget;
     [Min(0f)] public float speed = 5f;
     [Min(0f), Tooltip("Horizontal distance between actor roots, not collider surfaces.")]
     public float stopDistance = 1f;
